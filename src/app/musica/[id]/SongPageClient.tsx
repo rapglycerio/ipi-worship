@@ -1084,6 +1084,7 @@ export default function SongPage({ params }: { params: Promise<{ id: string }> }
     loadSong();
   }, [loadSong]);
 
+  const hasSession = !!session?.user;
   // Load the playlist context when opened from a playlist (?pl=<id>),
   // enabling per-song service key and prev/next navigation.
   useEffect(() => {
@@ -1094,12 +1095,17 @@ export default function SongPage({ params }: { params: Promise<{ id: string }> }
     }
     let cancelled = false;
     (async () => {
-      const { fetchPlaylistById } = await import('@/lib/data');
-      const pl = await fetchPlaylistById(playlistId);
+      const { fetchPlaylistById, fetchPrivatePlaylists } = await import('@/lib/data');
+      let pl = await fetchPlaylistById(playlistId);
+      // Playlist particular: a leitura anônima (RLS) não a enxerga, então busca
+      // nas particulares do usuário logado (rota server-side que confere a sessão).
+      if (!pl && hasSession) {
+        pl = (await fetchPrivatePlaylists()).find((p) => p.id === playlistId) ?? null;
+      }
       if (!cancelled) setPlaylist(pl);
     })();
     return () => { cancelled = true; };
-  }, [playlistId, id]);
+  }, [playlistId, id, hasSession]);
 
   // Apply the playlist's service key for this song once, as the initial transpose.
   useEffect(() => {
