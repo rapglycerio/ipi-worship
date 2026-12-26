@@ -9,6 +9,7 @@ import BlockEditor from '@/components/BlockEditor';
 import { useWakeLock } from '@/hooks/useWakeLock';
 import { TIME_SIGNATURES } from '@/components/Metronome';
 import ChordDiagram from '@/components/ChordDiagram';
+import DrumView from '@/components/DrumView';
 import type { MasterSong, ViewMode, FontSizePreset, LiturgicalTag, SongNature, Playlist, ChordBlock } from '@/types';
 import {
   ArrowLeft,
@@ -229,6 +230,11 @@ interface StageViewProps {
   title: string;
   keyLabel: string;
   blocks: ChordBlock[];
+  bpm: number;
+  timeSignature?: string;
+  drumMode: boolean;
+  drumStep: number;
+  onDrumStepChange: (step: number) => void;
   viewMode: ViewMode;
   transposeSemitones: number;
   simplify: boolean;
@@ -241,7 +247,7 @@ interface StageViewProps {
 
 /** Tela cheia só com a cifra: letra grande, sem menus, rolagem automática e tela sempre ligada. */
 function StageView({
-  title, keyLabel, blocks, viewMode, transposeSemitones, simplify, chordColor,
+  title, keyLabel, blocks, bpm, timeSignature, drumMode, drumStep, onDrumStepChange, viewMode, transposeSemitones, simplify, chordColor,
   prevHref, nextHref, onChordClick, onExit,
 }: StageViewProps) {
   const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null);
@@ -322,7 +328,17 @@ function StageView({
       </div>
 
       <div className="px-4 md:px-10 py-5 pb-40 max-w-5xl mx-auto">
-        {blocks.map((block) => (
+        {drumMode ? (
+          <DrumView
+            blocks={blocks}
+            bpm={bpm}
+            timeSignature={timeSignature}
+            fontSize={fontSize}
+            step={drumStep}
+            onStepChange={onDrumStepChange}
+            stage
+          />
+        ) : blocks.map((block) => (
           <ChordBlockView
             key={block.id}
             block={block}
@@ -350,7 +366,7 @@ function StageView({
         )}
       </div>
 
-      <AutoScroller scrollEl={scrollEl} stage />
+      {!drumMode && <AutoScroller scrollEl={scrollEl} stage />}
     </div>
   );
 }
@@ -983,6 +999,9 @@ export default function SongPage({ params }: { params: Promise<{ id: string }> }
   const [capo, setCapo] = useState(0);
   const [chordColor, setChordColor] = useState<string | null>(null);
   const [simplify, setSimplify] = useState(false);
+  // Visão do baterista: preferência do aparelho; o passo é a parte da música em que ele está.
+  const [drumMode, setDrumMode] = useState(false);
+  const [drumStep, setDrumStep] = useState(0);
   const [stageMode, setStageMode] = useState(() => searchParams.get('palco') === '1');
   const [diagramChord, setDiagramChord] = useState<string | null>(null);
   const exitStage = useCallback(() => {
@@ -1047,6 +1066,7 @@ export default function SongPage({ params }: { params: Promise<{ id: string }> }
       const savedColor = localStorage.getItem('worship_chordColor');
       if (savedColor && CHORD_COLORS.some((c) => c.value === savedColor)) setChordColor(savedColor);
       if (localStorage.getItem('worship_simplifyChords') === '1') setSimplify(true);
+      if (localStorage.getItem('worship_drumMode') === '1') setDrumMode(true);
     } catch { /* storage indisponível */ }
   }, []);
 
@@ -1186,6 +1206,14 @@ export default function SongPage({ params }: { params: Promise<{ id: string }> }
     } catch { /* storage indisponível */ }
   };
 
+  const handleDrumModeChange = (on: boolean) => {
+    setDrumMode(on);
+    try {
+      if (on) localStorage.setItem('worship_drumMode', '1');
+      else localStorage.removeItem('worship_drumMode');
+    } catch { /* storage indisponível */ }
+  };
+
   const handleChordColorChange = (color: string | null) => {
     setChordColor(color);
     try {
@@ -1284,7 +1312,7 @@ export default function SongPage({ params }: { params: Promise<{ id: string }> }
       style={chordColor ? ({ '--chord-color': chordColor } as CSSProperties) : undefined}
     >
       {/* Auto-scroll widget (no palco, a tela cheia tem a sua própria) */}
-      {!stageMode && <AutoScroller />}
+      {!stageMode && !drumMode && <AutoScroller />}
 
       {stageMode && (
         <StageView
@@ -1295,6 +1323,11 @@ export default function SongPage({ params }: { params: Promise<{ id: string }> }
             (activeVersion.bpm ? ` · ${activeVersion.bpm} BPM` : '')
           }
           blocks={activeVersion.blocks}
+          bpm={activeVersion.bpm}
+          timeSignature={activeVersion.timeSignature}
+          drumMode={drumMode}
+          drumStep={drumStep}
+          onDrumStepChange={setDrumStep}
           viewMode={viewMode}
           transposeSemitones={transposeSemitones - capo}
           simplify={simplify}
@@ -1715,6 +1748,7 @@ export default function SongPage({ params }: { params: Promise<{ id: string }> }
                     onClick={() => {
                       setSelectedVersionId(v.id);
                       setTransposeSemitones(0);
+                      setDrumStep(0);
                       setShowVersions(false);
                     }}
                     className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm cursor-pointer transition-all duration-200 ${
@@ -1767,6 +1801,8 @@ export default function SongPage({ params }: { params: Promise<{ id: string }> }
         capo={capo}
         chordColor={chordColor}
         simplify={simplify}
+        drumMode={drumMode}
+        onDrumModeChange={handleDrumModeChange}
         onViewModeChange={handleViewModeChange}
         onFontSizeChange={handleFontSizeChange}
         onTransposeChange={setTransposeSemitones}
@@ -1778,7 +1814,20 @@ export default function SongPage({ params }: { params: Promise<{ id: string }> }
 
       {/* Blocks — com capo, mostra as formas (tom que soa − casa do capo) */}
       <div className="px-5 md:px-8 py-4">
-        {activeVersion.blocks.map((block) => (
+        {drumMode ? (
+          // No palco quem aparece é a visão da tela cheia (senão tocariam dois metrônomos).
+          !stageMode && (
+            <DrumView
+              key={activeVersion.id}
+              blocks={activeVersion.blocks}
+              bpm={activeVersion.bpm}
+              timeSignature={activeVersion.timeSignature}
+              fontSize={fontSize}
+              step={drumStep}
+              onStepChange={setDrumStep}
+            />
+          )
+        ) : activeVersion.blocks.map((block) => (
           <ChordBlockView
             key={block.id}
             block={block}

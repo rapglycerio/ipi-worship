@@ -26,12 +26,27 @@ function beatPattern(timeSignature: string): { beats: number; strong: Set<number
  * piscando no tempo (útil quando o celular está no silencioso).
  * O BPM pode ser ajustado aqui (ou pelo "Tap") sem alterar a música.
  */
-export default function Metronome({ bpm: songBpm, timeSignature }: { bpm: number; timeSignature?: string }) {
+export default function Metronome({
+  bpm: songBpm,
+  timeSignature,
+  large = false,
+  onTimeSignatureChange,
+}: {
+  bpm: number;
+  timeSignature?: string;
+  /** Números e botões grandes (visão do baterista). */
+  large?: boolean;
+  /** Quando existe, o compasso vira um seletor. */
+  onTimeSignatureChange?: (ts: string) => void;
+}) {
   const ts = timeSignature || '4/4';
   const { beats, strong } = beatPattern(ts);
 
   const [bpm, setBpm] = useState(songBpm > 0 ? songBpm : 80);
   const [running, setRunning] = useState(false);
+  // Sem BPM cadastrado, a visão grande mostra "—" até o músico achar o andamento.
+  const [adjusted, setAdjusted] = useState(false);
+  const bpmKnown = songBpm > 0 || adjusted || running;
   const [beat, setBeat] = useState(-1);
 
   const ctxRef = useRef<AudioContext | null>(null);
@@ -101,7 +116,10 @@ export default function Metronome({ bpm: songBpm, timeSignature }: { bpm: number
     setRunning(true);
   };
 
-  const changeBpm = (v: number) => setBpm(Math.min(MAX_BPM, Math.max(MIN_BPM, Math.round(v))));
+  const changeBpm = (v: number) => {
+    setAdjusted(true);
+    setBpm(Math.min(MAX_BPM, Math.max(MIN_BPM, Math.round(v))));
+  };
 
   // Tap tempo: média dos intervalos entre os últimos toques.
   const tap = () => {
@@ -120,7 +138,7 @@ export default function Metronome({ bpm: songBpm, timeSignature }: { bpm: number
     <div className="flex items-center gap-2 flex-wrap">
       <button
         onClick={toggle}
-        className={`h-10 w-10 shrink-0 flex items-center justify-center rounded-full cursor-pointer transition-colors ${
+        className={`${large ? 'h-14 w-14' : 'h-10 w-10'} shrink-0 flex items-center justify-center rounded-full cursor-pointer transition-colors ${
           running ? 'bg-accent text-white' : 'bg-accent/15 text-accent hover:bg-accent/25'
         }`}
         aria-label={running ? 'Parar metrônomo' : 'Iniciar metrônomo'}
@@ -128,36 +146,59 @@ export default function Metronome({ bpm: songBpm, timeSignature }: { bpm: number
         {running ? <Square className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
       </button>
 
-      <div className="flex items-center bg-card rounded-lg shrink-0">
+      <div className={`flex items-center rounded-lg shrink-0 ${large ? 'bg-elevated' : 'bg-card'}`}>
         <button
           onClick={() => changeBpm(bpm - 1)}
-          className="h-9 w-8 flex items-center justify-center text-sm font-bold text-muted cursor-pointer hover:bg-border rounded-l-lg"
+          className={`${large ? 'h-14 w-11 text-xl' : 'h-9 w-8 text-sm'} flex items-center justify-center font-bold text-muted cursor-pointer hover:bg-border rounded-l-lg`}
           aria-label="Diminuir BPM"
         >−</button>
-        <span className="text-xs font-mono font-bold text-foreground w-14 text-center select-none">
-          {bpm} <span className="text-[9px] text-subtle">BPM</span>
-        </span>
+        {large ? (
+          <span className="w-16 text-center select-none text-foreground">
+            <span className="block text-3xl leading-none font-mono font-bold">{bpmKnown ? bpm : '—'}</span>
+            <span className="block text-[11px] text-muted">BPM</span>
+          </span>
+        ) : (
+          <span className="text-xs font-mono font-bold text-foreground w-14 text-center select-none">
+            {bpm} <span className="text-[9px] text-subtle">BPM</span>
+          </span>
+        )}
         <button
           onClick={() => changeBpm(bpm + 1)}
-          className="h-9 w-8 flex items-center justify-center text-sm font-bold text-muted cursor-pointer hover:bg-border rounded-r-lg"
+          className={`${large ? 'h-14 w-11 text-xl' : 'h-9 w-8 text-sm'} flex items-center justify-center font-bold text-muted cursor-pointer hover:bg-border rounded-r-lg`}
           aria-label="Aumentar BPM"
         >+</button>
       </div>
 
       <button
         onClick={tap}
-        className="h-9 px-3 shrink-0 flex items-center gap-1 rounded-lg bg-card text-xs font-semibold text-muted hover:bg-border cursor-pointer"
+        className={`${large ? 'h-14 bg-elevated' : 'h-9 bg-card'} px-3 shrink-0 flex items-center gap-1 rounded-lg text-xs font-semibold text-muted hover:bg-border cursor-pointer`}
         title="Toque no ritmo da música para descobrir o BPM"
       >
         <Hand className="w-3.5 h-3.5" /> Tap
       </button>
 
-      <div className="flex items-center gap-1 ml-auto" aria-hidden="true">
-        <span className="text-[10px] font-mono font-bold text-subtle mr-1">{ts}</span>
+      <div className={`flex items-center ${large ? 'w-full sm:w-auto sm:ml-auto gap-2 gap-y-2 min-h-7 flex-wrap' : 'ml-auto gap-1'}`}>
+        {onTimeSignatureChange ? (
+          <label className="flex items-center gap-2 mr-2 text-xs text-muted">
+            Compasso
+            <select
+              value={ts}
+              onChange={(e) => onTimeSignatureChange(e.target.value)}
+              className="h-11 px-2 rounded-lg bg-elevated text-base font-mono font-bold text-foreground cursor-pointer"
+            >
+              {TIME_SIGNATURES.map((t) => <option key={t} value={t}>{t}</option>)}
+            </select>
+          </label>
+        ) : (
+          <span className={`font-mono font-bold ${large ? 'text-lg text-foreground mr-2' : 'text-[10px] text-subtle mr-1'}`}>{ts}</span>
+        )}
         {Array.from({ length: beats }, (_, i) => (
           <span
             key={i}
-            className={`rounded-full transition-colors duration-75 ${strong.has(i) ? 'w-3 h-3' : 'w-2 h-2'} ${
+            aria-hidden="true"
+            className={`rounded-full transition-colors duration-75 ${
+              large ? (strong.has(i) ? 'w-6 h-6' : 'w-4 h-4 max-sm:w-3 max-sm:h-3') : strong.has(i) ? 'w-3 h-3' : 'w-2 h-2'
+            } ${
               i === beat ? (i === 0 ? 'bg-warning' : 'bg-accent') : 'bg-border'
             }`}
           />
@@ -165,7 +206,7 @@ export default function Metronome({ bpm: songBpm, timeSignature }: { bpm: number
       </div>
 
       {songBpm <= 0 && (
-        <p className="w-full text-[10px] text-subtle">
+        <p className={`w-full ${large ? 'text-xs text-muted' : 'text-[10px] text-subtle'}`}>
           Esta música ainda não tem BPM cadastrado — use o Tap para achar o andamento.
         </p>
       )}
