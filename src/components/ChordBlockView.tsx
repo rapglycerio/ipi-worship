@@ -307,7 +307,6 @@ export const CHORD_COLORS: { value: string | null; label: string; swatch: string
 export const MAX_CAPO = 7;
 
 interface ChordToolbarProps {
-  songTitle: string;
   currentKey: string;
   bpm: number;
   timeSignature?: string;
@@ -330,7 +329,6 @@ interface ChordToolbarProps {
 const fontSizes: FontSizePreset[] = ['sm', 'md', 'lg', 'xl', '2xl'];
 
 export function ChordToolbar({
-  songTitle,
   currentKey,
   bpm,
   timeSignature,
@@ -362,11 +360,10 @@ export function ChordToolbar({
   else if (transposeSemitones < 0) deltaLabel = `${transposeSemitones}`;
 
   return (
-    <div className="glass-strong sticky top-0 z-40 px-4 py-2.5 rounded-b-xl no-print">
-      <div className="flex items-center justify-between mb-2">
-        <div className="min-w-0 flex-1">
-          <h2 className="text-sm font-bold text-foreground truncate">{songTitle}</h2>
-          <div className="flex items-center gap-3 mt-0.5 flex-wrap">
+    <div className="glass-strong sticky top-0 z-40 px-3 md:px-4 py-1.5 rounded-b-xl no-print">
+      <div className="flex items-center justify-between min-h-11 mb-1">
+        <div className="min-w-0 flex-1 pl-1">
+          <div className="flex items-center gap-x-3 flex-wrap">
             {simplify && (
               <span className="text-[11px] font-semibold text-success">Simplificado</span>
             )}
@@ -379,13 +376,23 @@ export function ChordToolbar({
                 Capo {capo}ª · formas em {shapeKey}
               </span>
             )}
-            {bpm > 0 && <span className="text-[11px] font-mono text-muted">{bpm} BPM</span>}
+            {bpm > 0 ? (
+              <span className="text-[11px] font-mono text-muted">{bpm} BPM</span>
+            ) : (
+              <button
+                onClick={() => setShowMetronome(true)}
+                className="min-h-11 pr-2 text-[11px] font-mono text-muted underline decoration-dotted underline-offset-4 cursor-pointer"
+                aria-label="Música sem BPM: abrir o metrônomo para descobrir o andamento"
+              >
+                BPM —
+              </button>
+            )}
             {timeSignature && <span className="text-[11px] font-mono text-muted">{timeSignature}</span>}
           </div>
         </div>
         <button
           onClick={() => setShowMetronome((v) => !v)}
-          className={`h-8 w-8 flex items-center justify-center cursor-pointer rounded-lg transition-colors ${showMetronome ? 'bg-accent/15 text-accent' : 'hover:bg-elevated text-muted'}`}
+          className={`h-11 w-11 shrink-0 flex items-center justify-center cursor-pointer rounded-lg transition-colors ${showMetronome ? 'bg-accent/15 text-accent' : 'hover:bg-elevated text-muted'}`}
           aria-label="Metrônomo"
           aria-expanded={showMetronome}
           title="Metrônomo"
@@ -394,20 +401,20 @@ export function ChordToolbar({
         </button>
         <button
           onClick={() => setShowOptions((v) => !v)}
-          className={`h-8 w-8 flex items-center justify-center cursor-pointer rounded-lg transition-colors ${showOptions ? 'bg-accent/15 text-accent' : 'hover:bg-elevated text-muted'}`}
+          className={`h-11 w-11 shrink-0 flex items-center justify-center cursor-pointer rounded-lg transition-colors ${showOptions ? 'bg-accent/15 text-accent' : 'hover:bg-elevated text-muted'}`}
           aria-label="Capotraste e cor da cifra"
           aria-expanded={showOptions}
           title="Capotraste e cor da cifra"
         >
           <SlidersHorizontal className="w-4 h-4" />
         </button>
-        <button onClick={() => window.print()} className="h-8 w-8 flex items-center justify-center cursor-pointer hover:bg-elevated rounded-lg transition-colors" aria-label="Imprimir cifra">
+        <button onClick={() => window.print()} className="h-11 w-11 shrink-0 flex items-center justify-center cursor-pointer hover:bg-elevated rounded-lg transition-colors" aria-label="Imprimir cifra">
           <Printer className="w-4 h-4 text-muted" />
         </button>
         {onStageMode && (
           <button
             onClick={onStageMode}
-            className="h-8 w-8 flex items-center justify-center cursor-pointer hover:bg-elevated rounded-lg transition-colors text-muted"
+            className="h-11 w-11 shrink-0 flex items-center justify-center cursor-pointer hover:bg-elevated rounded-lg transition-colors text-muted"
             aria-label="Modo palco"
             title="Modo palco (tela cheia)"
           >
@@ -495,7 +502,7 @@ export function ChordToolbar({
         <div className="flex items-center bg-elevated rounded-lg shrink-0">
           <button
             onClick={() => onTransposeChange(transposeSemitones - 1)}
-            className="h-9 w-8 flex items-center justify-center text-sm font-bold text-muted cursor-pointer hover:bg-border rounded-l-lg transition-colors"
+            className="h-11 w-11 flex items-center justify-center text-sm font-bold text-muted cursor-pointer hover:bg-border rounded-l-lg transition-colors"
             aria-label="Diminuir tom"
           >−</button>
           <span className="text-xs font-mono font-bold text-accent w-8 text-center select-none">
@@ -503,7 +510,7 @@ export function ChordToolbar({
           </span>
           <button
             onClick={() => onTransposeChange(transposeSemitones + 1)}
-            className="h-9 w-8 flex items-center justify-center text-sm font-bold text-muted cursor-pointer hover:bg-border rounded-r-lg transition-colors"
+            className="h-11 w-11 flex items-center justify-center text-sm font-bold text-muted cursor-pointer hover:bg-border rounded-r-lg transition-colors"
             aria-label="Aumentar tom"
           >+</button>
         </div>
@@ -512,8 +519,9 @@ export function ChordToolbar({
         {transposeSemitones !== 0 && (
           <button
             onClick={() => onTransposeChange(0)}
-            className="h-9 px-2.5 text-[10px] font-semibold bg-elevated rounded-lg text-muted hover:bg-border shrink-0 cursor-pointer transition-colors"
-            title="Resetar transposição"
+            className="h-11 w-10 text-sm font-semibold bg-elevated rounded-lg text-muted hover:bg-border shrink-0 cursor-pointer transition-colors"
+            title="Voltar ao tom original"
+            aria-label="Voltar ao tom original"
           >↺</button>
         )}
 
@@ -521,13 +529,13 @@ export function ChordToolbar({
         <div className="flex items-center bg-elevated rounded-lg shrink-0">
           <button
             onClick={() => { if (currentFontIndex > 0) onFontSizeChange(fontSizes[currentFontIndex - 1]); }}
-            className="h-9 w-8 flex items-center justify-center text-muted cursor-pointer hover:bg-border rounded-l-lg transition-colors"
+            className="h-11 w-10 flex items-center justify-center text-muted cursor-pointer hover:bg-border rounded-l-lg transition-colors"
             aria-label="Diminuir fonte"
           ><Type className="w-3 h-3" /></button>
-          <span className="text-[10px] font-semibold text-foreground w-6 text-center select-none">{fontSize.toUpperCase()}</span>
+          <span className="hidden sm:inline text-[10px] font-semibold text-foreground w-6 text-center select-none">{fontSize.toUpperCase()}</span>
           <button
             onClick={() => { if (currentFontIndex < fontSizes.length - 1) onFontSizeChange(fontSizes[currentFontIndex + 1]); }}
-            className="h-9 w-8 flex items-center justify-center text-muted cursor-pointer hover:bg-border rounded-r-lg transition-colors"
+            className="h-11 w-10 flex items-center justify-center text-muted cursor-pointer hover:bg-border rounded-r-lg transition-colors"
             aria-label="Aumentar fonte"
           ><Type className="w-4 h-4" /></button>
         </div>
@@ -535,7 +543,7 @@ export function ChordToolbar({
         {/* View Mode — icon + label */}
         <button
           onClick={() => onViewModeChange(isLyricsOnly ? 'chords_and_lyrics' : 'lyrics_only')}
-          className="flex items-center gap-1.5 bg-elevated rounded-lg px-3 h-9 text-[10px] font-semibold text-foreground shrink-0 cursor-pointer hover:bg-border transition-colors"
+          className="flex items-center gap-1.5 bg-elevated rounded-lg px-2.5 h-11 text-[11px] font-semibold text-foreground shrink-0 cursor-pointer hover:bg-border transition-colors"
           aria-label={isLyricsOnly ? 'Mostrar cifra e letra' : 'Mostrar só letra'}
           title={isLyricsOnly ? 'Cifra + Letra' : 'Só Letra'}
         >
