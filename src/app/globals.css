@@ -208,6 +208,15 @@ body {
   bottom: calc(1rem + env(safe-area-inset-bottom));
 }
 
+/* Barra "Agora / A seguir" do baterista: mesma posição, largura de barra. */
+.drum-bar {
+  width: min(28rem, calc(100vw - 2rem));
+}
+/* No palco o mapa gruda logo abaixo da barra do título. */
+.drum-map--stage {
+  top: calc(3.5rem + env(safe-area-inset-top));
+}
+
 /* Linha de ações da música: desliza de lado sem mostrar a barra. */
 .action-row { scrollbar-width: none; }
 .action-row::-webkit-scrollbar { display: none; }

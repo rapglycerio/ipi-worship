@@ -9,8 +9,6 @@ import {
   SlidersHorizontal,
   Timer,
   Maximize2,
-  Eye,
-  EyeOff,
   Type,
   Printer,
   Repeat,
@@ -183,7 +181,7 @@ const fontSizeMap: Record<FontSizePreset, string> = {
   sm: 'text-xs', md: 'text-sm', lg: 'text-base', xl: 'text-lg', '2xl': 'text-xl',
 };
 
-const blockTypeStyles: Record<string, string> = {
+export const blockTypeStyles: Record<string, string> = {
   intro: 'block-intro',
   verse: 'block-verse',
   pre_chorus: 'block-verse',
@@ -194,7 +192,7 @@ const blockTypeStyles: Record<string, string> = {
   tag: 'block-verse',
 };
 
-const blockTypeLabels: Record<string, string> = {
+export const blockTypeLabels: Record<string, string> = {
   intro: 'Intro',
   verse: 'Estrofe',
   pre_chorus: 'Pré-Refrão',
@@ -216,7 +214,7 @@ const directionIcons: Record<string, typeof Mic> = {
   custom: Zap,
 };
 
-function DirectionPill({ direction }: { direction: StageDirectionItem }) {
+export function DirectionPill({ direction }: { direction: StageDirectionItem }) {
   const Icon = directionIcons[direction.type] || Zap;
   const isWarning = ['silencio', 'decrescendo'].includes(direction.type);
   const isInfo = ['solo_instrumento', 'custom'].includes(direction.type);
@@ -316,6 +314,9 @@ interface ChordToolbarProps {
   capo: number;
   chordColor: string | null;
   simplify: boolean;
+  /** Visão do baterista (sem acordes nem tom). */
+  drumMode: boolean;
+  onDrumModeChange: (on: boolean) => void;
   onViewModeChange: (mode: ViewMode) => void;
   onFontSizeChange: (size: FontSizePreset) => void;
   onTransposeChange: (semitones: number) => void;
@@ -338,6 +339,8 @@ export function ChordToolbar({
   capo,
   chordColor,
   simplify,
+  drumMode,
+  onDrumModeChange,
   onViewModeChange,
   onFontSizeChange,
   onTransposeChange,
@@ -352,7 +355,12 @@ export function ChordToolbar({
   // Com capotraste, o violonista lê as "formas" um tom abaixo do que soa.
   const shapeKey = transposeKey(currentKey, transposeSemitones - capo);
   const currentFontIndex = fontSizes.indexOf(fontSize);
-  const isLyricsOnly = viewMode === 'lyrics_only';
+  const views: { label: string; active: boolean; select: () => void }[] = [
+    { label: 'Cifra', active: !drumMode && viewMode === 'chords_and_lyrics', select: () => { onDrumModeChange(false); onViewModeChange('chords_and_lyrics'); } },
+    { label: 'Letra', active: !drumMode && viewMode === 'lyrics_only', select: () => { onDrumModeChange(false); onViewModeChange('lyrics_only'); } },
+    // O painel do baterista já traz o metrônomo; fecha os daqui para não duplicar.
+    { label: 'Bateria', active: drumMode, select: () => { onDrumModeChange(true); setShowMetronome(false); setShowOptions(false); } },
+  ];
 
   // Show delta with sign and note whether sharps or flats
   let deltaLabel = '';
@@ -376,7 +384,7 @@ export function ChordToolbar({
                 Capo {capo}ª · formas em {shapeKey}
               </span>
             )}
-            {bpm > 0 ? (
+            {drumMode ? null : bpm > 0 ? (
               <span className="text-[11px] font-mono text-muted">{bpm} BPM</span>
             ) : (
               <button
@@ -387,9 +395,10 @@ export function ChordToolbar({
                 BPM —
               </button>
             )}
-            {timeSignature && <span className="text-[11px] font-mono text-muted">{timeSignature}</span>}
+            {!drumMode && timeSignature && <span className="text-[11px] font-mono text-muted">{timeSignature}</span>}
           </div>
         </div>
+        {!drumMode && (<>
         <button
           onClick={() => setShowMetronome((v) => !v)}
           className={`h-11 w-11 shrink-0 flex items-center justify-center cursor-pointer rounded-lg transition-colors ${showMetronome ? 'bg-accent/15 text-accent' : 'hover:bg-elevated text-muted'}`}
@@ -408,6 +417,7 @@ export function ChordToolbar({
         >
           <SlidersHorizontal className="w-4 h-4" />
         </button>
+        </>)}
         <button onClick={() => window.print()} className="h-11 w-11 shrink-0 flex items-center justify-center cursor-pointer hover:bg-elevated rounded-lg transition-colors" aria-label="Imprimir cifra">
           <Printer className="w-4 h-4 text-muted" />
         </button>
@@ -497,7 +507,8 @@ export function ChordToolbar({
         </div>
       )}
 
-      <div className="flex items-center gap-1.5">
+      <div className="flex items-center gap-1.5 flex-wrap">
+        {!drumMode && (<>
         {/* Transpose — shows transposed key directly */}
         <div className="flex items-center bg-elevated rounded-lg shrink-0">
           <button
@@ -524,6 +535,7 @@ export function ChordToolbar({
             aria-label="Voltar ao tom original"
           >↺</button>
         )}
+        </>)}
 
         {/* Font Size */}
         <div className="flex items-center bg-elevated rounded-lg shrink-0">
@@ -540,18 +552,21 @@ export function ChordToolbar({
           ><Type className="w-4 h-4" /></button>
         </div>
 
-        {/* View Mode — icon + label */}
-        <button
-          onClick={() => onViewModeChange(isLyricsOnly ? 'chords_and_lyrics' : 'lyrics_only')}
-          className="flex items-center gap-1.5 bg-elevated rounded-lg px-2.5 h-11 text-[11px] font-semibold text-foreground shrink-0 cursor-pointer hover:bg-border transition-colors"
-          aria-label={isLyricsOnly ? 'Mostrar cifra e letra' : 'Mostrar só letra'}
-          title={isLyricsOnly ? 'Cifra + Letra' : 'Só Letra'}
-        >
-          {isLyricsOnly
-            ? <EyeOff className="w-3.5 h-3.5 text-muted" />
-            : <Eye    className="w-3.5 h-3.5 text-accent" />}
-          <span>{isLyricsOnly ? 'Letra' : 'Cifra'}</span>
-        </button>
+        {/* O que mostrar: linha própria no celular, ao lado do resto quando cabe */}
+        <div className={`flex items-center gap-1 bg-elevated rounded-lg sm:basis-auto sm:grow-0 sm:w-64 ${drumMode ? 'flex-1' : 'basis-full'}`} role="group" aria-label="O que mostrar">
+          {views.map((v) => (
+            <button
+              key={v.label}
+              onClick={v.select}
+              aria-pressed={v.active}
+              className={`flex-1 h-11 px-2 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                v.active ? 'bg-foreground text-background' : 'text-foreground hover:bg-border'
+              }`}
+            >
+              {v.label}
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );
