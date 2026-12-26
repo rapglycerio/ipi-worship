@@ -71,7 +71,7 @@ export default function SongCard({ song, compact = false, index, playlistId, ove
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <h3 className={`font-semibold text-foreground truncate group-hover:text-accent transition-colors ${compact ? 'text-sm' : 'text-base'}`}>
+              <h3 className={`font-semibold text-foreground line-clamp-2 leading-snug break-words group-hover:text-accent transition-colors ${compact ? 'text-sm' : 'text-base'}`}>
                 {song.title}
               </h3>
               {/* Artists */}
@@ -85,9 +85,10 @@ export default function SongCard({ song, compact = false, index, playlistId, ove
 
             <div className="flex items-center gap-1.5 shrink-0">
               {/* Adjusted (cifra) Badge */}
-              <span className={adjusted.badge} title="Situação da cifra">
-                <AdjustedIcon className="w-3 h-3" />
-                {!compact && adjusted.label}
+              {/* No celular só o ícone, para o título ter espaço */}
+              <span className={`${adjusted.badge} max-sm:!p-1`} title={`Cifra ${adjusted.label.toLowerCase()}`}>
+                <AdjustedIcon className="w-3 h-3" aria-hidden="true" />
+                <span className={compact ? 'sr-only' : 'max-sm:sr-only'}>{adjusted.label}</span>
               </span>
               <ChevronRight className="w-4 h-4 text-subtle group-hover:text-accent transition-colors" />
             </div>
@@ -107,7 +108,7 @@ export default function SongCard({ song, compact = false, index, playlistId, ove
               </span>
               <span className="inline-flex items-center gap-1 text-[11px] text-muted">
                 <Clock className="w-3 h-3" />
-                {defaultVersion.bpm} BPM
+                {defaultVersion.bpm > 0 ? `${defaultVersion.bpm} BPM` : 'BPM —'}
               </span>
 
               {/* Última vez tocada (só quando ordenando por isso) */}

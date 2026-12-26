@@ -191,18 +191,15 @@ body {
   outline: none;
 }
 
-/* Barra de rolagem automática: centralizada acima da tab bar no celular,
-   no canto inferior direito no desktop (não há tab bar). */
+/* Barra de rolagem automática: no canto inferior direito, acima da tab bar no
+   celular. Parada é só o play; abre para a esquerda, sem o play sair do lugar. */
 .autoscroll-bar {
-  left: 50%;
-  transform: translateX(-50%);
+  right: 1rem;
   bottom: calc(4.75rem + env(safe-area-inset-bottom));
 }
 @media (min-width: 768px) {
   .autoscroll-bar {
-    left: auto;
     right: 1.5rem;
-    transform: none;
     bottom: 1.5rem;
   }
 }
@@ -210,6 +207,10 @@ body {
 .autoscroll-bar--stage {
   bottom: calc(1rem + env(safe-area-inset-bottom));
 }
+
+/* Linha de ações da música: desliza de lado sem mostrar a barra. */
+.action-row { scrollbar-width: none; }
+.action-row::-webkit-scrollbar { display: none; }
 
 .lyric-line {
   font-family: var(--font-mono);

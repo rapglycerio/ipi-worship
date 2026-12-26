@@ -14,7 +14,6 @@ import {
   ArrowLeft,
   ExternalLink,
   Tag,
-  Users,
   ShieldCheck,
   ShieldAlert,
   ShieldQuestion,
@@ -172,8 +171,10 @@ function AutoScroller({ scrollEl, stage = false }: { scrollEl?: HTMLElement | nu
   return (
     <div
       ref={barRef}
-      className={`${stage ? 'autoscroll-bar autoscroll-bar--stage z-[65]' : 'autoscroll-bar z-30'} fixed no-print flex items-center gap-2 bg-card/95 backdrop-blur-sm border border-border rounded-full shadow-lg px-2 py-1.5`}
+      className={`${stage ? 'autoscroll-bar autoscroll-bar--stage z-[65]' : 'autoscroll-bar z-30'} fixed no-print flex items-center gap-2 bg-card/95 backdrop-blur-sm border border-border rounded-full shadow-lg ${playing ? 'pl-2 pr-1 py-1' : 'p-1'}`}
     >
+      {/* Parada: só o botão de play, para não cobrir a letra. Rolando: abre os controles à esquerda dele. */}
+      {playing && (<>
       {/* Diminuir velocidade */}
       <button
         onClick={() => setSpeedIdx(i => Math.max(MIN_SPEED, i - 1))}
@@ -182,26 +183,8 @@ function AutoScroller({ scrollEl, stage = false }: { scrollEl?: HTMLElement | nu
         aria-label="Diminuir velocidade"
       >−</button>
 
-      {/* Play / Pause — alvo grande para tocar sem olhar */}
-      <button
-        onClick={() => setPlaying(p => !p)}
-        className={`w-14 h-14 flex items-center justify-center rounded-full transition-colors cursor-pointer shadow-md
-          ${playing ? 'bg-accent text-white' : 'bg-accent/15 text-accent hover:bg-accent/25'}`}
-        aria-label={playing ? 'Pausar rolagem' : 'Rolar automaticamente'}
-      >
-        {playing ? <Pause className="w-6 h-6" /> : <Play className="w-6 h-6 ml-0.5" />}
-      </button>
-
-      {/* Aumentar velocidade */}
-      <button
-        onClick={() => setSpeedIdx(i => Math.min(MAX_SPEED, i + 1))}
-        disabled={speedIdx === MAX_SPEED}
-        className="w-11 h-11 flex items-center justify-center rounded-full bg-elevated text-foreground hover:bg-border disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors text-xl font-bold"
-        aria-label="Aumentar velocidade"
-      >+</button>
-
       {/* Indicador de velocidade */}
-      <div className="flex flex-col items-center gap-1 pr-2 pl-0.5">
+      <div className="flex flex-col items-center gap-1 px-1">
         <div className="flex items-end gap-0.5 h-4" aria-label={`Velocidade ${speedIdx + 1} de ${SPEED_LEVELS.length}`}>
           {SPEED_LEVELS.map((_, i) => (
             <button
@@ -215,6 +198,25 @@ function AutoScroller({ scrollEl, stage = false }: { scrollEl?: HTMLElement | nu
         </div>
         <Gauge className="w-3 h-3 text-subtle" />
       </div>
+
+      {/* Aumentar velocidade */}
+      <button
+        onClick={() => setSpeedIdx(i => Math.min(MAX_SPEED, i + 1))}
+        disabled={speedIdx === MAX_SPEED}
+        className="w-11 h-11 flex items-center justify-center rounded-full bg-elevated text-foreground hover:bg-border disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors text-xl font-bold"
+        aria-label="Aumentar velocidade"
+      >+</button>
+      </>)}
+
+      {/* Play / Pause — alvo grande para tocar sem olhar */}
+      <button
+        onClick={() => setPlaying(p => !p)}
+        className={`w-14 h-14 flex items-center justify-center rounded-full transition-colors cursor-pointer shadow-md
+          ${playing ? 'bg-accent text-white' : 'bg-accent/15 text-accent hover:bg-accent/25'}`}
+        aria-label={playing ? 'Pausar rolagem' : 'Rolar automaticamente'}
+      >
+        {playing ? <Pause className="w-6 h-6" /> : <Play className="w-6 h-6 ml-0.5" />}
+      </button>
     </div>
   );
 }
@@ -995,6 +997,7 @@ export default function SongPage({ params }: { params: Promise<{ id: string }> }
   const [selectedVersionId, setSelectedVersionId] = useState<string | null>(null);
   const [showAnalysis, setShowAnalysis] = useState(false);
   const [showVersions, setShowVersions] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
   const [showAddToPlaylist, setShowAddToPlaylist] = useState(false);
   const [showSuggest, setShowSuggest] = useState(false);
   const [suggesting, setSuggesting] = useState(false);
@@ -1462,34 +1465,31 @@ export default function SongPage({ params }: { params: Promise<{ id: string }> }
         )}
       </div>
 
-      {/* Song Meta Header */}
-      <div className="px-5 md:px-8 mb-4 no-print">
-        <div className="flex items-start gap-4">
-          {/* Icon */}
-          <div
-            className={`w-14 h-14 rounded-xl flex items-center justify-center shrink-0 ${
-              song.nature === 'hino' ? 'bg-info/10' : 'bg-accent-subtle'
-            }`}
+      {/* Cabeçalho compacto: o resto fica em "Detalhes" */}
+      <div className="px-5 md:px-8 mb-2 no-print">
+        <h1 className="text-xl md:text-2xl font-bold text-foreground tracking-tight leading-tight break-words">
+          {song.title}
+        </h1>
+        <div className="flex items-center justify-between gap-2">
+          <p className="min-w-0 truncate text-xs text-muted">
+            {activeVersion.artists.join(', ')}
+            {song.isArchived && <span className="font-bold text-subtle"> · Arquivada</span>}
+          </p>
+          <button
+            onClick={() => setShowDetails((v) => !v)}
+            aria-expanded={showDetails}
+            className="shrink-0 h-11 -my-1 pl-3 flex items-center gap-1 text-xs font-semibold text-accent cursor-pointer"
           >
-            <Music2 className={`w-7 h-7 ${song.nature === 'hino' ? 'text-info' : 'text-accent'}`} />
-          </div>
+            Detalhes
+            {showDetails ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+          </button>
+        </div>
 
-          <div className="flex-1 min-w-0">
-            {/* Title — full width, no buttons competing */}
-            <h1 className="text-xl md:text-2xl font-bold text-foreground tracking-tight leading-tight break-words">
-              {song.title}
-            </h1>
-
-            <div className="flex items-center gap-2 mt-1 flex-wrap">
-              <span className="flex items-center gap-1 text-xs text-muted">
-                <Users className="w-3 h-3" />
-                {activeVersion.artists.join(', ')}
-              </span>
-              {song.originalComposer && (
-                <span className="text-[10px] text-subtle">Compositor: {song.originalComposer}</span>
-              )}
-            </div>
-
+        {showDetails && (
+          <div className="mb-3 animate-fade-in">
+            {song.originalComposer && (
+              <p className="text-xs text-muted">Compositor: {song.originalComposer}</p>
+            )}
             {/* Tags */}
             <div className="flex items-center gap-1.5 mt-2 flex-wrap">
               <span
@@ -1514,89 +1514,112 @@ export default function SongPage({ params }: { params: Promise<{ id: string }> }
                   Tocada em {new Date(lastPlayedDate + 'T12:00:00').toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' })}
                 </span>
               )}
-              {song.isArchived && (
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-subtle bg-elevated px-2 py-0.5 rounded-md">
-                  <Archive className="w-2.5 h-2.5" />
-                  Arquivada
-                </span>
-              )}
             </div>
           </div>
-        </div>
-
-        {/* Action bar — below title/tags, full width */}
-        {(isLoggedIn || isAdmin) && (
-          <div className="flex items-center gap-2 mt-4 flex-wrap">
-            {isLoggedIn && (
-              <>
-                <button
-                  onClick={() => setShowAddToPlaylist(true)}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-accent/10 text-accent text-xs font-semibold hover:bg-accent hover:text-white transition-all cursor-pointer"
-                  title="Adicionar à playlist"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  Playlist
-                </button>
-                <button
-                  onClick={() => suggested ? undefined : setShowSuggest(true)}
-                  disabled={suggested}
-                  className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                    suggested
-                      ? 'bg-success/10 text-success cursor-default'
-                      : 'bg-elevated text-muted hover:bg-border'
-                  }`}
-                  title="Sugerir para próxima playlist"
-                >
-                  <Lightbulb className="w-3.5 h-3.5" />
-                  {suggested ? 'Sugerida!' : 'Sugerir'}
-                </button>
-              </>
-            )}
-            {isAdmin && (
-              <>
-                <button
-                  onClick={() => setShowEditSong(true)}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-elevated text-muted text-xs font-semibold hover:bg-border transition-all cursor-pointer"
-                  title="Editar metadados"
-                >
-                  <Pencil className="w-3.5 h-3.5" />
-                  Metadados
-                </button>
-                <button
-                  onClick={() => setShowAnalysisEditor(true)}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-elevated text-muted text-xs font-semibold hover:bg-border transition-all cursor-pointer"
-                  title="Avaliar parecer teológico"
-                >
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  Avaliar
-                </button>
-                <button
-                  onClick={handleOpenEditBlocks}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-elevated text-muted text-xs font-semibold hover:bg-border transition-all cursor-pointer"
-                  title="Editar blocos da cifra"
-                >
-                  <LayoutList className="w-3.5 h-3.5" />
-                  Editar Cifra
-                </button>
-                <button
-                  onClick={handleToggleArchived}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-elevated text-muted text-xs font-semibold hover:bg-border transition-all cursor-pointer"
-                  title={song.isArchived ? 'Desarquivar' : 'Arquivar'}
-                >
-                  {song.isArchived ? <ArchiveRestore className="w-3.5 h-3.5" /> : <Archive className="w-3.5 h-3.5" />}
-                  {song.isArchived ? 'Desarquivar' : 'Arquivar'}
-                </button>
-                <button
-                  onClick={() => setShowDeleteConfirm(true)}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-danger/10 text-danger text-xs font-semibold hover:bg-danger/20 transition-all cursor-pointer ml-auto"
-                  title="Excluir música"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              </>
-            )}
-          </div>
         )}
+
+        {/* Ações numa linha só; no celular ela desliza de lado */}
+        <div className="action-row flex items-center gap-2 -mx-5 px-5 md:mx-0 md:px-0 overflow-x-auto md:flex-wrap">
+          {isLoggedIn && (
+            <>
+              <button
+                onClick={() => setShowAddToPlaylist(true)}
+                className="flex shrink-0 whitespace-nowrap items-center gap-1.5 px-3 min-h-11 rounded-lg bg-accent/10 text-accent text-xs font-semibold hover:bg-accent hover:text-white transition-all cursor-pointer"
+                title="Adicionar à playlist"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Playlist
+              </button>
+              <button
+                onClick={() => suggested ? undefined : setShowSuggest(true)}
+                disabled={suggested}
+                className={`flex shrink-0 whitespace-nowrap items-center gap-1.5 px-3 min-h-11 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                  suggested
+                    ? 'bg-success/10 text-success cursor-default'
+                    : 'bg-elevated text-muted hover:bg-border'
+                }`}
+                title="Sugerir para próxima playlist"
+              >
+                <Lightbulb className="w-3.5 h-3.5" />
+                {suggested ? 'Sugerida!' : 'Sugerir'}
+              </button>
+            </>
+          )}
+          {/* Wake Lock Toggle */}
+          {wakeLockSupported && (
+            <button
+              onClick={toggleWakeLock}
+              aria-pressed={wakeLockActive}
+              className={`inline-flex shrink-0 whitespace-nowrap items-center gap-2 px-3 min-h-11 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+                wakeLockActive
+                  ? 'bg-accent/10 text-accent border border-accent/30'
+                  : 'bg-elevated text-muted hover:bg-border'
+              }`}
+            >
+              <MonitorSmartphone className="w-4 h-4" />
+              {wakeLockActive ? 'Tela ligada' : 'Manter tela ligada'}
+            </button>
+          )}
+
+          {/* YouTube Link */}
+          {activeVersion.youtubeUrl && (
+            <a
+              href={activeVersion.youtubeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex shrink-0 whitespace-nowrap items-center gap-2 px-3 min-h-11 rounded-lg bg-danger/10 text-danger text-xs font-medium hover:bg-danger/20 transition-colors cursor-pointer"
+            >
+              <PlayCircle className="w-4 h-4" />
+              YouTube
+              <ExternalLink className="w-3 h-3" />
+            </a>
+          )}
+
+          {isAdmin && (
+            <>
+              <button
+                onClick={() => setShowEditSong(true)}
+                className="flex shrink-0 whitespace-nowrap items-center gap-1.5 px-3 min-h-11 rounded-lg bg-elevated text-muted text-xs font-semibold hover:bg-border transition-all cursor-pointer"
+                title="Editar metadados"
+              >
+                <Pencil className="w-3.5 h-3.5" />
+                Metadados
+              </button>
+              <button
+                onClick={() => setShowAnalysisEditor(true)}
+                className="flex shrink-0 whitespace-nowrap items-center gap-1.5 px-3 min-h-11 rounded-lg bg-elevated text-muted text-xs font-semibold hover:bg-border transition-all cursor-pointer"
+                title="Avaliar parecer teológico"
+              >
+                <ShieldCheck className="w-3.5 h-3.5" />
+                Avaliar
+              </button>
+              <button
+                onClick={handleOpenEditBlocks}
+                className="flex shrink-0 whitespace-nowrap items-center gap-1.5 px-3 min-h-11 rounded-lg bg-elevated text-muted text-xs font-semibold hover:bg-border transition-all cursor-pointer"
+                title="Editar blocos da cifra"
+              >
+                <LayoutList className="w-3.5 h-3.5" />
+                Editar Cifra
+              </button>
+              <button
+                onClick={handleToggleArchived}
+                className="flex shrink-0 whitespace-nowrap items-center gap-1.5 px-3 min-h-11 rounded-lg bg-elevated text-muted text-xs font-semibold hover:bg-border transition-all cursor-pointer"
+                title={song.isArchived ? 'Desarquivar' : 'Arquivar'}
+              >
+                {song.isArchived ? <ArchiveRestore className="w-3.5 h-3.5" /> : <Archive className="w-3.5 h-3.5" />}
+                {song.isArchived ? 'Desarquivar' : 'Arquivar'}
+              </button>
+              <button
+                onClick={() => setShowDeleteConfirm(true)}
+                className="flex shrink-0 whitespace-nowrap items-center gap-1.5 px-3 min-h-11 rounded-lg bg-danger/10 text-danger text-xs font-semibold hover:bg-danger/20 transition-all cursor-pointer md:ml-auto"
+                title="Excluir música"
+                aria-label="Excluir música"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            </>
+          )}
+        </div>
 
         {/* Analysis Badge */}
         {analysis && (
@@ -1710,42 +1733,13 @@ export default function SongPage({ params }: { params: Promise<{ id: string }> }
                     </div>
                     <div className="flex items-center gap-2">
                       <span className="font-mono text-xs">{v.key}</span>
-                      <span className="text-xs text-subtle">{v.bpm} BPM</span>
+                      <span className="text-xs text-subtle">{v.bpm > 0 ? `${v.bpm} BPM` : 'BPM —'}</span>
                     </div>
                   </button>
                 ))}
               </div>
             )}
           </div>
-        )}
-
-        {/* YouTube Link */}
-        {activeVersion.youtubeUrl && (
-          <a
-            href={activeVersion.youtubeUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-3 inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-danger/10 text-danger text-xs font-medium hover:bg-danger/20 transition-colors cursor-pointer"
-          >
-            <PlayCircle className="w-4 h-4" />
-            Assistir no YouTube
-            <ExternalLink className="w-3 h-3" />
-          </a>
-        )}
-
-        {/* Wake Lock Toggle */}
-        {wakeLockSupported && (
-          <button
-            onClick={toggleWakeLock}
-            className={`mt-3 inline-flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-all cursor-pointer ml-2 ${
-              wakeLockActive
-                ? 'bg-accent/10 text-accent border border-accent/30'
-                : 'bg-elevated text-muted hover:bg-border'
-            }`}
-          >
-            <MonitorSmartphone className="w-4 h-4" />
-            {wakeLockActive ? 'Tela Ligada ✓' : 'Manter Tela Ligada'}
-          </button>
         )}
       </div>
 
@@ -1764,7 +1758,6 @@ export default function SongPage({ params }: { params: Promise<{ id: string }> }
 
       {/* Chord Display Area */}
       <ChordToolbar
-        songTitle={song.title}
         currentKey={activeVersion.key}
         bpm={activeVersion.bpm}
         timeSignature={activeVersion.timeSignature}
